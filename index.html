@@ -18,6 +18,7 @@
     --text: #e8e8ec;
     --text-muted: #6b6b78;
     --red: #ff4f4f;
+    --red-dim: rgba(255,79,79,0.12);
     --radius: 10px;
   }
 
@@ -55,16 +56,17 @@
   }
 
   .container {
-    max-width: 960px;
+    max-width: 980px;
     margin: 0 auto;
   }
 
-  /* ADD PERSON FORM */
+  /* ADD FORM */
   .add-form {
     display: flex;
     gap: 10px;
     margin-bottom: 32px;
-    align-items: center;
+    align-items: flex-start;
+    flex-wrap: wrap;
   }
 
   .add-form input {
@@ -76,12 +78,14 @@
     font-size: 0.85rem;
     padding: 10px 16px;
     flex: 1;
+    min-width: 140px;
     outline: none;
     transition: border-color 0.15s;
   }
 
   .add-form input::placeholder { color: var(--text-muted); }
   .add-form input:focus { border-color: var(--accent); }
+  .add-form input.error { border-color: var(--red); }
 
   .add-form button {
     background: var(--accent);
@@ -96,11 +100,23 @@
     white-space: nowrap;
     transition: opacity 0.15s;
     letter-spacing: 0.04em;
+    height: 40px;
+    align-self: flex-start;
   }
 
   .add-form button:hover { opacity: 0.85; }
 
-  /* GRID WRAPPER */
+  .form-hint {
+    width: 100%;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    padding-left: 2px;
+    margin-top: -4px;
+  }
+
+  .form-hint.err { color: var(--red); }
+
+  /* GRID */
   .grid-wrap {
     overflow-x: auto;
     border: 1px solid var(--border);
@@ -111,10 +127,9 @@
   table {
     border-collapse: collapse;
     width: 100%;
-    min-width: 600px;
+    min-width: 620px;
   }
 
-  /* HEADER ROW */
   thead th {
     padding: 14px 10px 12px;
     font-size: 0.7rem;
@@ -129,16 +144,14 @@
   thead th.col-name {
     text-align: left;
     padding-left: 18px;
-    min-width: 140px;
+    min-width: 180px;
     position: sticky;
     left: 0;
     background: var(--surface);
     z-index: 2;
   }
 
-  thead th.day-header {
-    min-width: 54px;
-  }
+  thead th.day-header { min-width: 54px; }
 
   thead th .day-num {
     display: block;
@@ -181,17 +194,10 @@
   }
 
   /* PERSON ROWS */
-  tbody tr.person-row {
-    transition: background 0.1s;
-  }
-
-  tbody tr.person-row:hover {
-    background: rgba(255,255,255,0.02);
-  }
-
   tbody tr.person-row td {
     padding: 0;
     border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
   }
 
   tbody tr.person-row td.col-name {
@@ -202,15 +208,11 @@
     z-index: 1;
   }
 
-  tbody tr.person-row:hover td.col-name {
-    background: #1b1b1f;
-  }
-
   .name-cell {
     display: flex;
     align-items: center;
     gap: 8px;
-    min-height: 48px;
+    min-height: 50px;
   }
 
   .name-text {
@@ -219,38 +221,43 @@
     flex: 1;
   }
 
-  .delete-btn {
+  .lock-btn, .delete-btn {
     background: none;
     border: none;
-    color: var(--text-muted);
     cursor: pointer;
-    font-size: 0.9rem;
-    padding: 4px;
-    opacity: 0;
+    font-size: 0.85rem;
+    padding: 4px 5px;
     transition: opacity 0.15s, color 0.15s;
     line-height: 1;
+    border-radius: 4px;
   }
 
-  tbody tr.person-row:hover .delete-btn { opacity: 1; }
-  .delete-btn:hover { color: var(--red); }
+  .lock-btn {
+    color: var(--text-muted);
+    opacity: 0.7;
+  }
+
+  .lock-btn:hover { opacity: 1; color: var(--accent); }
+  .lock-btn.unlocked { color: var(--accent); opacity: 1; }
+
+  .delete-btn {
+    color: var(--text-muted);
+    opacity: 0;
+  }
+
+  tbody tr.person-row:hover .delete-btn { opacity: 0.6; }
+  .delete-btn:hover { color: var(--red) !important; opacity: 1 !important; }
 
   /* DAY CELLS */
   td.day-cell {
     text-align: center;
-    cursor: pointer;
-    user-select: none;
     transition: background 0.1s;
   }
 
-  td.day-cell:hover { background: var(--accent-hover); }
-
-  td.day-cell.available {
-    background: var(--accent-dim);
-  }
-
-  td.day-cell.available:hover {
-    background: var(--accent-hover);
-  }
+  td.day-cell.editable { cursor: pointer; }
+  td.day-cell.editable:hover { background: var(--accent-hover); }
+  td.day-cell.available { background: var(--accent-dim); }
+  td.day-cell.available.editable:hover { background: var(--accent-hover); }
 
   .day-dot {
     display: inline-flex;
@@ -263,7 +270,7 @@
     font-size: 0.65rem;
     color: var(--text-muted);
     transition: background 0.12s, border-color 0.12s, color 0.12s;
-    margin: 10px auto;
+    margin: 11px auto;
   }
 
   td.day-cell.available .day-dot {
@@ -273,7 +280,14 @@
     font-weight: 500;
   }
 
-  /* EMPTY STATE */
+  td.day-cell:not(.editable) .day-dot {
+    opacity: 0.5;
+  }
+
+  /* WEEKEND */
+  th.weekend, td.weekend { background: rgba(255,255,255,0.015); }
+
+  /* EMPTY */
   .empty-state {
     text-align: center;
     padding: 48px 20px;
@@ -282,7 +296,6 @@
     letter-spacing: 0.04em;
     display: none;
   }
-
   .empty-state.visible { display: block; }
 
   /* LEGEND */
@@ -295,20 +308,108 @@
     letter-spacing: 0.06em;
     text-transform: uppercase;
     justify-content: flex-end;
+    flex-wrap: wrap;
   }
 
   .legend span { display: flex; align-items: center; gap: 6px; }
-  .legend-dot {
-    width: 10px; height: 10px; border-radius: 50%;
-  }
-
+  .legend-dot { width: 10px; height: 10px; border-radius: 50%; }
   .legend-dot.avail { background: var(--accent); }
   .legend-dot.no { border: 1.5px solid var(--border); background: transparent; }
 
-  /* WEEKEND HIGHLIGHT */
-  th.weekend, td.weekend {
-    background: rgba(255,255,255,0.015);
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
   }
+
+  .modal-overlay.visible { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 32px 28px;
+    width: 100%;
+    max-width: 360px;
+    margin: 20px;
+  }
+
+  .modal h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 6px;
+  }
+
+  .modal p {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  .modal input {
+    width: 100%;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 10px 14px;
+    outline: none;
+    transition: border-color 0.15s;
+    margin-bottom: 8px;
+  }
+
+  .modal input:focus { border-color: var(--accent); }
+  .modal input.error { border-color: var(--red); }
+
+  .modal-error {
+    font-size: 0.72rem;
+    color: var(--red);
+    margin-bottom: 16px;
+    min-height: 18px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+
+  .btn-cancel {
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    color: var(--text-muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    padding: 8px 16px;
+    cursor: pointer;
+    transition: border-color 0.15s;
+  }
+
+  .btn-cancel:hover { border-color: var(--text-muted); }
+
+  .btn-confirm {
+    background: var(--accent);
+    border: none;
+    border-radius: var(--radius);
+    color: #0e0e10;
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 0.8rem;
+    padding: 8px 18px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+
+  .btn-confirm:hover { opacity: 0.85; }
 
   /* SCROLLBAR */
   .grid-wrap::-webkit-scrollbar { height: 4px; }
@@ -316,7 +417,7 @@
   .grid-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
 
   @media (max-width: 480px) {
-    .add-form { flex-direction: column; }
+    .add-form input { min-width: 100%; }
     .add-form button { width: 100%; }
   }
 </style>
@@ -331,7 +432,9 @@
 
   <div class="add-form">
     <input type="text" id="nameInput" placeholder="Tu nombre..." maxlength="30" />
+    <input type="password" id="passInput" placeholder="Contraseña..." maxlength="50" />
     <button onclick="addPerson()">+ Agregar</button>
+    <div class="form-hint" id="formHint">Mínimo 6 caracteres. Con esta contraseña podés editar tus días después.</div>
   </div>
 
   <div class="grid-wrap">
@@ -339,60 +442,114 @@
       <thead>
         <tr id="headerRow">
           <th class="col-name">Persona</th>
-          <!-- days injected by JS -->
         </tr>
       </thead>
-      <tbody id="summaryBody">
+      <tbody>
         <tr class="summary-row" id="summaryRow">
           <td class="col-name">Total</td>
-          <!-- counts injected -->
         </tr>
       </tbody>
       <tbody id="peopleBody"></tbody>
     </table>
     <div class="empty-state visible" id="emptyState">
-      Agregá tu nombre arriba para empezar a marcar disponibilidad.
+      Agregá tu nombre y una contraseña para empezar a marcar disponibilidad.
     </div>
   </div>
 
   <div class="legend">
     <span><span class="legend-dot avail"></span> Disponible</span>
     <span><span class="legend-dot no"></span> No disponible</span>
+    <span style="color:var(--accent);font-size:0.68rem">🔓 = sesión activa &nbsp; 🔒 = bloqueado</span>
+  </div>
+</div>
+
+<!-- UNLOCK MODAL -->
+<div class="modal-overlay" id="unlockModal">
+  <div class="modal">
+    <h2 id="modalTitle">Desbloqueá tu fila</h2>
+    <p id="modalDesc">Ingresá tu contraseña para editar tus días disponibles.</p>
+    <input type="password" id="modalPassInput" placeholder="Contraseña..." maxlength="50" />
+    <div class="modal-error" id="modalError"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal()">Cancelar</button>
+      <button class="btn-confirm" onclick="confirmUnlock()">Desbloquear</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay" id="deleteModal">
+  <div class="modal">
+    <h2>Eliminar fila</h2>
+    <p>Ingresá tu contraseña para confirmar que querés eliminar tu fila.</p>
+    <input type="password" id="deletePassInput" placeholder="Contraseña..." maxlength="50" />
+    <div class="modal-error" id="deleteError"></div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeDeleteModal()">Cancelar</button>
+      <button class="btn-confirm" style="background:var(--red)" onclick="confirmDelete()">Eliminar</button>
+    </div>
   </div>
 </div>
 
 <script>
-const DAYS = (() => {
-  const days = [];
-  const labels = ['Vie','Sáb','Dom','Lun','Mar','Mié','Jue','Vie','Sáb','Dom'];
-  const dates  = [26,27,28,29,30,31,1,2,3,4];
-  const months = ['DIC','DIC','DIC','DIC','DIC','DIC','ENE','ENE','ENE','ENE'];
-  const weekends = [true,true,false,false,false,false,false,false,true,false]; // fri/sat/sun treated as weekend
-  for (let i=0; i<10; i++) {
-    days.push({ label: labels[i], num: dates[i], month: months[i], weekend: weekends[i] });
-  }
-  return days;
-})();
+// ── DAYS ──────────────────────────────────────────────────────────────────────
+const DAYS = [
+  { label:'Sáb', num:26, month:'DIC', weekend:true  },
+  { label:'Dom', num:27, month:'DIC', weekend:true  },
+  { label:'Lun', num:28, month:'DIC', weekend:false },
+  { label:'Mar', num:29, month:'DIC', weekend:false },
+  { label:'Mié', num:30, month:'DIC', weekend:false },
+  { label:'Jue', num:31, month:'DIC', weekend:false },
+  { label:'Vie', num: 1, month:'ENE', weekend:false },
+  { label:'Sáb', num: 2, month:'ENE', weekend:true  },
+  { label:'Dom', num: 3, month:'ENE', weekend:true  },
+  { label:'Lun', num: 4, month:'ENE', weekend:true  },
+];
 
-// State: { name: string, avail: bool[] }
-let people = JSON.parse(localStorage.getItem('anio_nuevo_people') || '[]');
-// Migrate old data if needed
-people = people.map(p => ({
-  name: p.name,
-  avail: Array.isArray(p.avail) && p.avail.length === DAYS.length
-    ? p.avail
-    : Array(DAYS.length).fill(false)
-}));
+// ── STATE ─────────────────────────────────────────────────────────────────────
+// people: [{ name, hash, avail: bool[] }]
+// unlockedSessions: Set of indices unlocked this session (in-memory only)
+let people = [];
+let unlockedSessions = new Set(); // indices unlocked this tab session
 
-function save() {
-  localStorage.setItem('anio_nuevo_people', JSON.stringify(people));
+function loadPeople() {
+  try {
+    const raw = localStorage.getItem('anio_nuevo_v2');
+    if (raw) people = JSON.parse(raw);
+    // validate
+    people = people.map(p => ({
+      name: p.name || '',
+      hash: p.hash || '',
+      avail: Array.isArray(p.avail) && p.avail.length === DAYS.length
+        ? p.avail : Array(DAYS.length).fill(false)
+    })).filter(p => p.name && p.hash);
+  } catch(e) { people = []; }
 }
 
+function save() {
+  localStorage.setItem('anio_nuevo_v2', JSON.stringify(people));
+}
+
+// ── HASH ──────────────────────────────────────────────────────────────────────
+async function hashPass(pass) {
+  const enc = new TextEncoder().encode(pass);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+
+async function checkPass(pass, hash) {
+  return (await hashPass(pass)) === hash;
+}
+
+// ── MODAL STATE ───────────────────────────────────────────────────────────────
+let pendingUnlockIndex = null;
+let pendingDeleteIndex = null;
+
+// ── BUILD UI ──────────────────────────────────────────────────────────────────
 function buildHeader() {
   const row = document.getElementById('headerRow');
-  // clear existing day headers
   while (row.children.length > 1) row.removeChild(row.lastChild);
-  DAYS.forEach((d, i) => {
+  DAYS.forEach(d => {
     const th = document.createElement('th');
     th.className = 'day-header' + (d.weekend ? ' weekend' : '');
     th.innerHTML = `<span class="day-num">${d.num}</span>${d.label}<br><span style="font-size:0.6rem;opacity:0.5">${d.month}</span>`;
@@ -411,7 +568,7 @@ function buildSummary() {
     td.className = d.weekend ? 'weekend' : '';
     let bg = 'transparent', color = 'var(--text-muted)';
     if (total > 0) {
-      if (pct === 1) { bg = 'var(--accent)'; color = '#0e0e10'; }
+      if (pct === 1)       { bg = 'var(--accent)'; color = '#0e0e10'; }
       else if (pct >= 0.6) { bg = 'rgba(200,245,90,0.45)'; color = 'var(--text)'; }
       else if (pct >= 0.3) { bg = 'rgba(200,245,90,0.18)'; color = 'var(--text)'; }
     }
@@ -426,8 +583,10 @@ function buildPeople() {
   document.getElementById('emptyState').classList.toggle('visible', people.length === 0);
 
   people.forEach((person, pi) => {
+    const unlocked = unlockedSessions.has(pi);
     const tr = document.createElement('tr');
     tr.className = 'person-row';
+    tr.id = `row-${pi}`;
 
     // Name cell
     const nameTd = document.createElement('td');
@@ -435,16 +594,27 @@ function buildPeople() {
     nameTd.innerHTML = `
       <div class="name-cell">
         <span class="name-text">${escHtml(person.name)}</span>
-        <button class="delete-btn" onclick="removePerson(${pi})" title="Eliminar">✕</button>
+        <button class="lock-btn ${unlocked ? 'unlocked' : ''}" 
+                onclick="handleLock(${pi})" 
+                title="${unlocked ? 'Bloqueá tu fila' : 'Desbloqueá para editar'}">
+          ${unlocked ? '🔓' : '🔒'}
+        </button>
+        <button class="delete-btn" onclick="handleDelete(${pi})" title="Eliminar fila">✕</button>
       </div>`;
     tr.appendChild(nameTd);
 
     // Day cells
     DAYS.forEach((d, di) => {
       const td = document.createElement('td');
-      td.className = 'day-cell' + (d.weekend ? ' weekend' : '') + (person.avail[di] ? ' available' : '');
-      td.innerHTML = `<div class="day-dot">${person.avail[di] ? '✓' : ''}</div>`;
-      td.addEventListener('click', () => toggleDay(pi, di, td));
+      const avail = person.avail[di];
+      td.className = 'day-cell'
+        + (d.weekend ? ' weekend' : '')
+        + (avail ? ' available' : '')
+        + (unlocked ? ' editable' : '');
+      td.innerHTML = `<div class="day-dot">${avail ? '✓' : ''}</div>`;
+      if (unlocked) {
+        td.addEventListener('click', () => toggleDay(pi, di, td));
+      }
       tr.appendChild(td);
     });
 
@@ -452,7 +622,14 @@ function buildPeople() {
   });
 }
 
+function render() {
+  buildSummary();
+  buildPeople();
+}
+
+// ── TOGGLE DAY ────────────────────────────────────────────────────────────────
 function toggleDay(pi, di, td) {
+  if (!unlockedSessions.has(pi)) return;
   people[pi].avail[di] = !people[pi].avail[di];
   td.classList.toggle('available', people[pi].avail[di]);
   td.querySelector('.day-dot').textContent = people[pi].avail[di] ? '✓' : '';
@@ -460,41 +637,163 @@ function toggleDay(pi, di, td) {
   buildSummary();
 }
 
-function addPerson() {
-  const input = document.getElementById('nameInput');
-  const name = input.value.trim();
-  if (!name) return;
-  if (people.find(p => p.name.toLowerCase() === name.toLowerCase())) {
-    input.style.borderColor = 'var(--red)';
-    setTimeout(() => input.style.borderColor = '', 800);
+// ── ADD PERSON ────────────────────────────────────────────────────────────────
+async function addPerson() {
+  const nameEl = document.getElementById('nameInput');
+  const passEl = document.getElementById('passInput');
+  const hint   = document.getElementById('formHint');
+  const name   = nameEl.value.trim();
+  const pass   = passEl.value;
+
+  nameEl.classList.remove('error');
+  passEl.classList.remove('error');
+  hint.classList.remove('err');
+  hint.textContent = 'Mínimo 6 caracteres. Con esta contraseña podés editar tus días después.';
+
+  if (!name) {
+    nameEl.classList.add('error');
+    hint.textContent = 'Ingresá tu nombre.';
+    hint.classList.add('err');
     return;
   }
-  people.push({ name, avail: Array(DAYS.length).fill(false) });
+
+  if (people.find(p => p.name.toLowerCase() === name.toLowerCase())) {
+    nameEl.classList.add('error');
+    hint.textContent = 'Ya existe una fila con ese nombre.';
+    hint.classList.add('err');
+    return;
+  }
+
+  if (pass.length < 6) {
+    passEl.classList.add('error');
+    hint.textContent = 'La contraseña debe tener al menos 6 caracteres.';
+    hint.classList.add('err');
+    return;
+  }
+
+  const hash = await hashPass(pass);
+  const newIndex = people.length;
+  people.push({ name, hash, avail: Array(DAYS.length).fill(false) });
+  unlockedSessions.add(newIndex); // auto-unlock after creation
   save();
-  input.value = '';
-  buildPeople();
-  buildSummary();
+  nameEl.value = '';
+  passEl.value = '';
+  render();
 }
 
-function removePerson(pi) {
-  people.splice(pi, 1);
-  save();
-  buildPeople();
-  buildSummary();
+// ── LOCK / UNLOCK ─────────────────────────────────────────────────────────────
+function handleLock(pi) {
+  if (unlockedSessions.has(pi)) {
+    // lock it
+    unlockedSessions.delete(pi);
+    render();
+  } else {
+    // open unlock modal
+    pendingUnlockIndex = pi;
+    document.getElementById('modalTitle').textContent = `Desbloqueá tu fila`;
+    document.getElementById('modalDesc').textContent  = `Ingresá la contraseña de "${escHtml(people[pi].name)}" para editar sus días.`;
+    document.getElementById('modalPassInput').value   = '';
+    document.getElementById('modalError').textContent = '';
+    document.getElementById('modalPassInput').classList.remove('error');
+    document.getElementById('unlockModal').classList.add('visible');
+    setTimeout(() => document.getElementById('modalPassInput').focus(), 50);
+  }
 }
 
+function closeModal() {
+  document.getElementById('unlockModal').classList.remove('visible');
+  pendingUnlockIndex = null;
+}
+
+async function confirmUnlock() {
+  const passEl = document.getElementById('modalPassInput');
+  const errEl  = document.getElementById('modalError');
+  const pass   = passEl.value;
+
+  if (!pass) {
+    passEl.classList.add('error');
+    errEl.textContent = 'Ingresá tu contraseña.';
+    return;
+  }
+
+  const ok = await checkPass(pass, people[pendingUnlockIndex].hash);
+  if (ok) {
+    unlockedSessions.add(pendingUnlockIndex);
+    closeModal();
+    render();
+  } else {
+    passEl.classList.add('error');
+    errEl.textContent = 'Contraseña incorrecta.';
+    passEl.value = '';
+    setTimeout(() => passEl.focus(), 50);
+  }
+}
+
+// ── DELETE ────────────────────────────────────────────────────────────────────
+function handleDelete(pi) {
+  pendingDeleteIndex = pi;
+  document.getElementById('deletePassInput').value   = '';
+  document.getElementById('deleteError').textContent = '';
+  document.getElementById('deletePassInput').classList.remove('error');
+  document.getElementById('deleteModal').classList.add('visible');
+  setTimeout(() => document.getElementById('deletePassInput').focus(), 50);
+}
+
+function closeDeleteModal() {
+  document.getElementById('deleteModal').classList.remove('visible');
+  pendingDeleteIndex = null;
+}
+
+async function confirmDelete() {
+  const passEl = document.getElementById('deletePassInput');
+  const errEl  = document.getElementById('deleteError');
+  const pass   = passEl.value;
+
+  if (!pass) {
+    passEl.classList.add('error');
+    errEl.textContent = 'Ingresá tu contraseña.';
+    return;
+  }
+
+  const ok = await checkPass(pass, people[pendingDeleteIndex].hash);
+  if (ok) {
+    // rebuild unlockedSessions with shifted indices
+    const newUnlocked = new Set();
+    unlockedSessions.forEach(idx => {
+      if (idx < pendingDeleteIndex) newUnlocked.add(idx);
+      else if (idx > pendingDeleteIndex) newUnlocked.add(idx - 1);
+    });
+    unlockedSessions = newUnlocked;
+    people.splice(pendingDeleteIndex, 1);
+    save();
+    closeDeleteModal();
+    render();
+  } else {
+    passEl.classList.add('error');
+    errEl.textContent = 'Contraseña incorrecta.';
+    passEl.value = '';
+    setTimeout(() => passEl.focus(), 50);
+  }
+}
+
+// ── KEYBOARD ──────────────────────────────────────────────────────────────────
+document.getElementById('nameInput').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('passInput').focus(); });
+document.getElementById('passInput').addEventListener('keydown', e => { if (e.key === 'Enter') addPerson(); });
+document.getElementById('modalPassInput').addEventListener('keydown', e => { if (e.key === 'Enter') confirmUnlock(); });
+document.getElementById('deletePassInput').addEventListener('keydown', e => { if (e.key === 'Enter') confirmDelete(); });
+
+document.getElementById('unlockModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeModal(); });
+document.getElementById('deleteModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeDeleteModal(); });
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
 function escHtml(s) {
-  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 }
 
-document.getElementById('nameInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') addPerson();
-});
-
-// Init
+// ── INIT ──────────────────────────────────────────────────────────────────────
+loadPeople();
 buildHeader();
-buildSummary();
-buildPeople();
+render();
 </script>
 </body>
 </html>
