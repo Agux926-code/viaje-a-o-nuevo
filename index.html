@@ -29,6 +29,16 @@
     padding: 40px 20px 80px;
   }
  
+  nav.site-nav { display: flex; justify-content: center; gap: 6px; margin-bottom: 28px; }
+  nav.site-nav a {
+    color: var(--text-muted); text-decoration: none;
+    font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 20px;
+    transition: color .15s, border-color .15s;
+  }
+  nav.site-nav a:hover { color: var(--text); border-color: var(--text-muted); }
+  nav.site-nav a.active { color: #0e0e10; background: var(--accent); border-color: var(--accent); }
+
   header { text-align: center; margin-bottom: 48px; }
  
   header h1 {
@@ -373,6 +383,10 @@
 </head>
 <body>
 <div class="container">
+  <nav class="site-nav">
+    <a href="./" class="active">Disponibilidad</a>
+    <a href="./mapa.html">Ruta</a>
+  </nav>
   <header>
     <h1>Año <em>Nuevo</em> — ¿Quién puede?</h1>
     <p>26 dic – 4 ene &nbsp;·&nbsp; marcá tus días disponibles</p>

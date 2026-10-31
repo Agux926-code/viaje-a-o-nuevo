@@ -1,0 +1,683 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Año Nuevo — Ruta</title>
+<meta name="description" content="Circuito Troncal, El Bolsón · 29/12/2026 al 03/01/2027 · días, tramos y refugios">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0e0e10;
+    --surface: #17171a;
+    --surface-2: #1d1d21;
+    --border: #2a2a30;
+    --accent: #c8f55a;
+    --accent-dim: rgba(200,245,90,0.12);
+    --accent-hover: rgba(200,245,90,0.22);
+    --text: #e8e8ec;
+    --text-muted: #8a8a96;
+    --text-faint: #6b6b78;
+    --amber: #f5b85a;
+    --amber-dim: rgba(245,184,90,0.12);
+    --red: #ff4f4f;
+    --radius: 10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    padding: 28px 20px 80px;
+  }
+
+  .container { max-width: 1240px; margin: 0 auto; }
+
+  nav.site-nav {
+    display: flex; justify-content: center; gap: 6px;
+    margin-bottom: 28px;
+  }
+  nav.site-nav a {
+    color: var(--text-muted); text-decoration: none;
+    font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 7px 14px; border: 1px solid var(--border); border-radius: 20px;
+    transition: color .15s, border-color .15s, background .15s;
+  }
+  nav.site-nav a:hover { color: var(--text); border-color: var(--text-faint); }
+  nav.site-nav a.active { color: #0e0e10; background: var(--accent); border-color: var(--accent); }
+
+  header { text-align: center; margin-bottom: 24px; }
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    letter-spacing: -0.02em; line-height: 1.1;
+  }
+  header h1 em { font-style: italic; color: var(--accent); }
+  header p {
+    margin-top: 10px; color: var(--text-muted);
+    font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  }
+  #countdown { color: var(--accent); }
+  .nw { white-space: nowrap; }
+
+  .stats {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 1px;
+    background: var(--border); border: 1px solid var(--border);
+    border-radius: var(--radius); overflow: hidden;
+  }
+  .stat { background: var(--surface); padding: 14px 16px; }
+  .stat .v { font-family: 'DM Serif Display', serif; font-size: 1.45rem; line-height: 1.1; }
+  .stat .v small { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--text-muted); margin-left: 4px; }
+  .stat .k { font-size: 0.66rem; color: var(--text-muted); letter-spacing: 0.08em; text-transform: uppercase; margin-top: 4px; }
+
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 14px;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    flex: 0 0 auto;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    color: var(--text-muted); font-family: 'DM Mono', monospace; font-size: 0.72rem;
+    padding: 8px 12px; cursor: pointer; text-align: left; line-height: 1.25;
+    transition: border-color .15s, color .15s, background .15s;
+  }
+  .chip b { display: block; font-family: 'DM Serif Display', serif; font-style: italic; font-weight: 400; font-size: 1.05rem; color: var(--text); }
+  .chip:hover { border-color: var(--text-faint); color: var(--text); }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0e0e10; }
+  .chip[aria-pressed="true"] b { color: #0e0e10; }
+
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 18px; align-items: start; }
+
+  .map-wrap { position: sticky; top: 16px; }
+  #map {
+    height: calc(100vh - 290px); min-height: 480px; max-height: 820px;
+    border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .map-legend {
+    position: absolute; left: 12px; bottom: 26px; z-index: 500;
+    background: rgba(14,14,16,0.86); border: 1px solid var(--border); border-radius: 8px;
+    padding: 8px 10px; font-size: 0.64rem; color: var(--text-muted); letter-spacing: 0.04em;
+    display: grid; gap: 5px; pointer-events: none;
+  }
+  .map-legend span { display: flex; align-items: center; gap: 7px; }
+  .lg-line { width: 18px; height: 3px; background: var(--accent); border-radius: 2px; }
+  .lg-dash { width: 18px; height: 0; border-top: 2px dashed var(--accent); }
+  .lg-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--surface); border: 2px solid var(--text-muted); }
+  .lg-big { width: 12px; height: 12px; border-radius: 50%; background: var(--accent); }
+
+  .panel { display: grid; gap: 14px; }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 18px 18px 16px;
+  }
+  .card h2 {
+    font-family: 'DM Serif Display', serif; font-weight: 400;
+    font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.01em;
+  }
+  .card h2 em { color: var(--accent); }
+  .eyebrow { font-size: 0.66rem; color: var(--text-muted); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 6px; }
+  .section-title {
+    font-size: 0.68rem; color: var(--text-muted); letter-spacing: 0.12em; text-transform: uppercase;
+    margin: 6px 2px -4px;
+  }
+
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 14px 0 4px; }
+  .fact .k { font-size: 0.62rem; color: var(--text-faint); letter-spacing: 0.08em; text-transform: uppercase; }
+  .fact .v { font-size: 0.82rem; margin-top: 2px; }
+  .fact.wide { grid-column: 1 / -1; }
+
+  ul.notes { list-style: none; margin-top: 12px; display: grid; gap: 8px; }
+  ul.notes li {
+    font-size: 0.76rem; line-height: 1.5; color: var(--text);
+    padding-left: 14px; position: relative;
+  }
+  ul.notes li::before { content: ''; position: absolute; left: 0; top: 0.62em; width: 6px; height: 1px; background: var(--accent); }
+  ul.notes li.warn::before { background: var(--amber); }
+  ul.notes li.warn { color: #f3dcb6; }
+
+  .route-list { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; font-size: 0.7rem; color: var(--text-muted); }
+  .route-list .sep { color: var(--text-faint); }
+  .route-list .sleep { color: var(--accent); }
+
+  .stay {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 14px 16px; cursor: pointer; transition: border-color .15s; text-align: left;
+    width: 100%; color: inherit; font: inherit; display: block;
+  }
+  .stay:hover, .stay.on { border-color: var(--accent); }
+  .stay-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .stay-name { font-family: 'DM Serif Display', serif; font-size: 1.2rem; }
+  .stay-nights { font-size: 0.7rem; color: var(--text-muted); white-space: nowrap; }
+  .stay-dates { font-size: 0.7rem; color: var(--text-muted); margin-top: 2px; }
+  .stay-prices { display: flex; gap: 14px; margin-top: 10px; font-size: 0.74rem; }
+  .stay-prices span { color: var(--text-muted); }
+  .stay-prices b { color: var(--text); font-weight: 500; }
+  .stay-note { font-size: 0.7rem; color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+  .stay-note a { color: var(--accent); text-decoration: none; }
+
+  .badge {
+    display: inline-block; font-size: 0.6rem; letter-spacing: 0.08em; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 20px; margin-top: 8px; border: 1px solid;
+  }
+  .badge.confirmado { background: var(--accent); color: #0e0e10; border-color: var(--accent); }
+  .badge.reservar { color: var(--amber); border-color: rgba(245,184,90,0.5); background: var(--amber-dim); }
+  .badge.sin-reserva { color: var(--text-muted); border-color: var(--border); }
+
+  .checklist { list-style: none; display: grid; gap: 9px; margin-top: 12px; }
+  .checklist li { font-size: 0.74rem; line-height: 1.5; display: grid; grid-template-columns: 14px 1fr; gap: 8px; }
+  .checklist li::before { content: ''; width: 10px; height: 10px; border: 1.5px solid var(--text-faint); border-radius: 3px; margin-top: 0.3em; }
+  .checklist a { color: var(--accent); text-decoration: none; }
+
+  .sources { font-size: 0.64rem; color: var(--text-faint); line-height: 1.6; padding: 0 2px; }
+  .sources a { color: var(--text-muted); }
+
+  /* Leaflet dark theming */
+  .leaflet-container { font-family: 'DM Mono', monospace; background: var(--surface); }
+  .leaflet-control-attribution { background: rgba(14,14,16,0.75) !important; color: var(--text-faint) !important; font-size: 9px; }
+  .leaflet-control-attribution a { color: var(--text-muted) !important; }
+  .leaflet-bar a, .leaflet-control-layers {
+    background: var(--surface) !important; color: var(--text) !important; border-color: var(--border) !important;
+  }
+  .leaflet-bar { border: 1px solid var(--border) !important; }
+  .leaflet-control-layers { border: 1px solid var(--border) !important; border-radius: 8px !important; font-size: 0.72rem; }
+  .leaflet-control-layers-toggle { filter: invert(1); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+    background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,.5);
+  }
+  .leaflet-popup-content { margin: 12px 14px; font-size: 0.74rem; line-height: 1.5; }
+  .leaflet-popup-content h3 { font-family: 'DM Serif Display', serif; font-weight: 400; font-size: 1.1rem; margin-bottom: 4px; }
+  .leaflet-popup-content .pk { color: var(--text-muted); font-size: 0.66rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .leaflet-container a.leaflet-popup-close-button { color: var(--text-muted); }
+  .leaflet-tooltip.lbl {
+    background: rgba(14,14,16,0.88); color: var(--text); border: 1px solid var(--border);
+    font-family: 'DM Mono', monospace; font-size: 0.66rem; padding: 3px 7px; border-radius: 6px; box-shadow: none;
+  }
+  .leaflet-tooltip.lbl::before { display: none; }
+  .leaflet-tooltip.lbl.sleep { border-color: var(--accent); }
+
+  .mk-sleep {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--accent); color: #0e0e10; border: 2px solid #0e0e10;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Mono', monospace; font-weight: 500; font-size: 0.7rem;
+    box-shadow: 0 0 0 3px rgba(200,245,90,0.25), 0 4px 14px rgba(0,0,0,.5);
+  }
+  .mk-sleep.dim { background: #3a3f2c; color: #c8f55a; box-shadow: none; }
+  .mk-pass { width: 12px; height: 12px; border-radius: 50%; background: var(--surface); border: 2px solid #b8b8c2; }
+  .mk-exc {
+    width: 16px; height: 16px; transform: rotate(45deg);
+    background: var(--bg); border: 2px solid var(--accent);
+  }
+  .mk-start, .mk-info {
+    width: 26px; height: 26px; border-radius: 7px;
+    background: var(--bg); border: 2px solid var(--text); color: var(--text);
+    display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 0.72rem;
+  }
+  .mk-info { border-radius: 50%; border-color: var(--text-muted); color: var(--text-muted); font-style: italic; font-family: 'DM Serif Display', serif; font-size: 0.9rem; }
+  .mk-arrow { width: 16px; height: 16px; display: flex; align-items: center; justify-content: center; }
+  .mk-arrow i {
+    display: block; width: 0; height: 0;
+    border-left: 6px solid transparent; border-right: 6px solid transparent;
+    border-bottom: 11px solid #0e0e10;
+    filter: drop-shadow(0 0 1.5px rgba(200,245,90,1));
+  }
+
+  @media (max-width: 920px) {
+    body { padding: 22px 16px 60px; }
+    .layout { grid-template-columns: 1fr; }
+    .map-wrap { position: relative; top: 0; }
+    #map { height: 58vh; min-height: 360px; }
+  }
+  @media (max-width: 480px) {
+    .facts { grid-template-columns: 1fr 1fr; }
+    .card h2 { font-size: 1.3rem; }
+    .map-legend { display: none; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <nav class="site-nav">
+    <a href="./">Disponibilidad</a>
+    <a href="./mapa.html" class="active">Ruta</a>
+  </nav>
+
+  <header>
+    <h1>Año <em>Nuevo</em> — la ruta</h1>
+    <p><span class="nw">Circuito Troncal · El Bolsón</span> &nbsp;·&nbsp; <span class="nw">29 dic – 3 ene</span> &nbsp;·&nbsp; <span id="countdown" class="nw"></span></p>
+  </header>
+
+  <div class="chips" id="chips" role="toolbar" aria-label="Elegir día"></div>
+
+  <div class="layout">
+    <div class="map-wrap">
+      <div id="map" role="region" aria-label="Mapa del circuito"></div>
+      <div class="map-legend">
+        <span><span class="lg-line"></span>Tramo del día</span>
+        <span><span class="lg-dash"></span>Excursión (sin traza mapeada)</span>
+        <span><span class="lg-big"></span>Dormimos</span>
+        <span><span class="lg-dot"></span>Refugio de paso</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="stats">
+        <div class="stat"><div class="v">5 <small>noches</small></div><div class="k">3 refugios</div></div>
+        <div class="stat"><div class="v">27 <small>km</small></div><div class="k">Wharton → Los Laguitos</div></div>
+        <div class="stat"><div class="v">$650k <small>carpa</small></div><div class="k">Efectivo p/p a subir</div></div>
+        <div class="stat"><div class="v">$800k <small>refugio</small></div><div class="k">Efectivo p/p a subir</div></div>
+      </div>
+
+      <div class="card" id="dayCard"></div>
+
+      <div class="section-title">Alojamientos</div>
+      <div id="stays" style="display:grid;gap:10px"></div>
+
+      <div class="card">
+        <div class="eyebrow">Antes de subir</div>
+        <ul class="checklist">
+          <li><span>Registro ANPRALE <b>obligatorio y gratuito</b>: online en <a href="https://anprale.com/recomendaciones-registro/" target="_blank" rel="noopener">anprale.com</a> (Ramal Troncal) o en Informes de Montaña, San Martín y Guasco, 8 a 20 h.</span></li>
+          <li><span>Todo se paga <b>en efectivo</b>. No hay posnet, cajero ni señal en todo el circuito.</span></li>
+          <li><span>Bolsa de dormir sí o sí: los refugios dan colchón, no bolsa.</span></li>
+          <li><span>Frontal, curitas, protector solar, toalla chica, bolsas para la basura. Todo lo inorgánico vuelve con vos.</span></li>
+          <li><span>Abrigo + impermeable + cubre-mochila. Mirar Windguru Mallín Ahogado / El Bolsón antes de salir.</span></li>
+          <li><span>Sin mascotas (normativa ANPRALE) y sin parlantes.</span></li>
+        </ul>
+      </div>
+
+      <p class="sources">
+        Datos: planilla <i>Presupuesto Los Laguitos</i> (precios temp. 2026/27, sujetos a cambios) y doc <i>Info Refugio Los Laguitos</i>.
+        Traza de senderos aproximada desde <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>; las distancias que se muestran son las de la planilla y del refugio, no las de la traza.
+      </p>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="./ruta.js"></script>
+<script>
+/* ============================================================
+   EDITAR ACÁ — estado de cada alojamiento
+   estado: 'confirmado' | 'reservar' | 'sin-reserva'
+   ============================================================ */
+const STAYS = [
+  {
+    id: 'retamal', nombre: 'El Retamal', noches: 1, fechas: 'Mar 29/12',
+    carpa: 25000, refugio: 50000,
+    estado: 'sin-reserva',
+    estadoTxt: 'Sin reserva · por orden de llegada',
+    nota: 'Refugio chico: llegar antes de las 14 h.'
+  },
+  {
+    id: 'laguitos', nombre: 'Los Laguitos', noches: 3, fechas: 'Mié 30/12 – Vie 01/01',
+    carpa: 30000, refugio: 60000,
+    estado: 'reservar',
+    estadoTxt: 'Conviene reservar',
+    nota: 'Reservas: <a href="https://wa.me/5492944283526" target="_blank" rel="noopener">+54 9 2944 28-3526</a> (solo reservas, no responde consultas). Habitación privada doble $150.000, sujeta a disponibilidad. Ingreso hasta las 22 h.'
+  },
+  {
+    id: 'casadecampo', nombre: 'Casa de Campo', noches: 1, fechas: 'Sáb 02/01',
+    carpa: 25000, refugio: 50000, estimado: true,
+    estado: 'sin-reserva',
+    estadoTxt: 'Sin reserva · tarifa estimada',
+    nota: 'No publica tarifa: confirmar por teléfono. Comidas tenedor libre.'
+  },
+];
+
+const PUNTOS = {
+  bolson:      { ll: [-41.96489, -71.53470], nombre: 'Informes de Montaña', tipo: 'info',  desc: 'Av. San Martín y Guasco, al lado de Plaza Pagano · 8 a 20 h. Registro ANPRALE presencial.' },
+  wharton:     { ll: [-41.85600, -71.54830], nombre: 'Chacra Wharton / El Polaco', label: 'Wharton · inicio', tipo: 'start', desc: 'Fin del camino (Bolsón → RN40 → Mallín Ahogado, ~14-15 km). Estacionamiento ~$10.000/día, en efectivo. Empieza la caminata.' },
+  playita:     { ll: [-41.85651, -71.60159], nombre: 'La Playita', tipo: 'pass', desc: '6,5 km desde Wharton · 2 a 3 h' },
+  tronconada:  { ll: [-41.85453, -71.60809], nombre: 'La Tronconada', tipo: 'pass', desc: '1,5 km desde La Playita · 30 min' },
+  cajon:       { ll: [-41.85095, -71.62171], nombre: 'Cajón del Azul', tipo: 'pass', desc: '2 km desde La Tronconada · 30 a 45 min' },
+  retamal:     { ll: [-41.84250, -71.64204], nombre: 'El Retamal', tipo: 'sleep', stay: 'retamal', desc: '3 km desde Cajón del Azul · 1 h' },
+  casadecampo: { ll: [-41.84034, -71.66257], nombre: 'Casa de Campo', tipo: 'sleep', stay: 'casadecampo', desc: 'Sobre el Troncal, pasando El Retamal.' },
+  horquetas:   { ll: [-41.83692, -71.66293], nombre: 'Las Horquetas', tipo: 'pass', desc: '6 km desde El Retamal' },
+  manios:      { ll: [-41.81168, -71.68889], nombre: 'Los Mañíos', tipo: 'pass', desc: '3 km desde Las Horquetas · 45 min' },
+  laguitos:    { ll: [-41.77135, -71.72741], nombre: 'Los Laguitos', tipo: 'sleep', stay: 'laguitos', desc: '5 km desde Los Mañíos · 2 a 3 h · 27 km desde Wharton' },
+  anonuevo:    { ll: [-41.75654, -71.74492], nombre: 'Cerro Año Nuevo', tipo: 'exc', desc: 'Ubicación aproximada. Sale a 200 m del refugio · 8-9 h · media-alta.' },
+  soberania:   { ll: [-41.73179, -71.74743], nombre: 'Lago Soberanía', tipo: 'exc', desc: '6 km (ida) desde Los Laguitos · baja · ~4 h en total.' },
+};
+
+const DIAS = [
+  {
+    id: 'd29', dia: 'Mar', fecha: '29/12', titulo: 'Wharton → <em>El Retamal</em>',
+    ruta: 'd1', km: '13 km', tiempo: '4:30 – 6 h', dif: 'Media / baja',
+    duerme: 'El Retamal', comidas: 'Almuerzo + cena',
+    paso: ['wharton', 'playita', 'tronconada', 'cajon', 'retamal'],
+    notas: [
+      { w: true, t: 'El Retamal es chico y no toma reservas: hay que llegar antes de las 14 h. Con 4:30–6 h de caminata, arrancar en Wharton antes de las 8:30.' },
+      { w: true, t: 'Informes de Montaña abre a las 8 h: hacer el registro ANPRALE online el día anterior para no perder la mañana.' },
+      { t: 'En El Retamal: jugo casero de ciruela «yellow plum» y guiso cordillerano de lentejas con chorizo colorado.' },
+    ],
+  },
+  {
+    id: 'd30', dia: 'Mié', fecha: '30/12', titulo: 'El Retamal → <em>Los Laguitos</em>',
+    ruta: 'd2', km: '~14 km', tiempo: '≈ 5 h (estimado)', dif: 'Media / baja',
+    duerme: 'Los Laguitos', comidas: 'Desayuno + almuerzo + cena',
+    paso: ['retamal', 'horquetas', 'manios', 'laguitos'],
+    notas: [
+      { t: 'Pasa por Las Horquetas (6 km) y Los Mañíos (3 km, 45 min); de ahí 5 km y 2–3 h hasta Los Laguitos.' },
+      { t: 'Ingreso al refugio permitido hasta las 22 h.' },
+    ],
+  },
+  {
+    id: 'd31', dia: 'Jue', fecha: '31/12', titulo: 'Día en <em>Los Laguitos</em>',
+    km: '—', tiempo: 'Libre', dif: 'Baja',
+    duerme: 'Los Laguitos', comidas: 'Desayuno + almuerzo + cena (Año Nuevo)',
+    paso: ['laguitos', 'soberania'], lagos: ['lahuan', 'soberania'], exc: ['soberania'],
+    notas: [
+      { t: 'Lago Soberanía: 6 km de ida, dificultad baja, ~4 h en total.' },
+      { t: 'Vuelta alrededor del Lago Lahuán (baja) y alquiler de kayak por hora en el refugio.' },
+      { t: 'Noche de Año Nuevo en Los Laguitos. Sin parlantes.' },
+    ],
+  },
+  {
+    id: 'd01', dia: 'Vie', fecha: '01/01', titulo: '<em>Cerro Año Nuevo</em>',
+    km: '—', tiempo: '8 – 9 h', dif: 'Media / alta',
+    duerme: 'Los Laguitos', comidas: 'Desayuno + almuerzo + cena',
+    paso: ['laguitos', 'anonuevo'], exc: ['anonuevo'],
+    notas: [
+      { w: true, t: 'Salir tempranísimo y consultar en el refugio el estado de nieve / hielo.' },
+      { t: 'El sendero arranca a 200 m del refugio. Quien no suba: lagos y kayak.' },
+    ],
+  },
+  {
+    id: 'd02', dia: 'Sáb', fecha: '02/01', titulo: 'Los Laguitos → <em>Casa de Campo</em>',
+    ruta: 'd5', km: '~18 km (planilla)', tiempo: 'Día más largo', dif: 'Bajada',
+    duerme: 'Casa de Campo', comidas: 'Desayuno + almuerzo + cena',
+    paso: ['laguitos', 'manios', 'horquetas', 'casadecampo'],
+    notas: [
+      { w: true, t: 'Desayunar fuerte y salir temprano. Casa de Campo no toma reservas: llegar con margen.' },
+      { w: true, t: 'Revisar distancia: el refugio publica 27 km totales Wharton–Laguitos y Casa de Campo queda a ~13 km de Wharton, lo que da ~14 km para este tramo, no ~18.' },
+      { t: 'Cena tenedor libre en Casa de Campo.' },
+    ],
+  },
+  {
+    id: 'd03', dia: 'Dom', fecha: '03/01', titulo: 'Casa de Campo → <em>Wharton</em>',
+    ruta: 'd6', km: '~14 km', tiempo: 'Bajada', dif: 'Media / baja',
+    duerme: '— (bajamos)', comidas: 'Desayuno',
+    paso: ['casadecampo', 'retamal', 'cajon', 'tronconada', 'playita', 'wharton'],
+    notas: [
+      { t: 'Pagar estacionamiento al llegar (6 días). Nafta ida y vuelta desde NQN: ~$200.000 por auto.' },
+    ],
+  },
+];
+
+/* ============================================================ */
+
+const $ = (s) => document.querySelector(s);
+const fmt = (n) => '$' + n.toLocaleString('es-AR');
+
+// Countdown
+(function () {
+  const start = new Date('2026-12-29T00:00:00-03:00');
+  const end = new Date('2027-01-04T00:00:00-03:00');
+  const now = new Date();
+  const days = Math.ceil((start - now) / 86400000);
+  $('#countdown').textContent =
+    now >= end ? 'ya fue' : now >= start ? 'en curso' : days === 1 ? 'falta 1 día' : `faltan ${days} días`;
+})();
+
+// Map
+const map = L.map('map', { zoomControl: true, scrollWheelZoom: true, attributionControl: true, zoomSnap: 0.25, zoomDelta: 0.5 });
+
+const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+  maxZoom: 17, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA)'
+});
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+  maxZoom: 18, attribution: 'Imágenes © Esri, Maxar, Earthstar Geographics'
+});
+const dark = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  maxZoom: 19, subdomains: 'abcd', attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>'
+});
+topo.addTo(map);
+L.control.layers({ 'Topográfico': topo, 'Satélite': sat, 'Oscuro': dark }, null, { position: 'topright' }).addTo(map);
+L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
+
+const R = window.RUTA || { routes: {}, lakes: {} };
+const ACCENT = '#c8f55a';
+
+// Base trail (all walking days), drawn once, styled per selection
+const routeLayers = {};
+const routeGlow = {};
+const routeCase = {};
+['d1', 'd2', 'd5', 'd6'].forEach((k) => {
+  if (!R.routes[k]) return;
+  routeGlow[k] = L.polyline(R.routes[k], { color: ACCENT, weight: 12, opacity: 0, interactive: false }).addTo(map);
+  routeCase[k] = L.polyline(R.routes[k], { color: '#0e0e10', weight: 7, opacity: 0.75, lineJoin: 'round', interactive: false }).addTo(map);
+  routeLayers[k] = L.polyline(R.routes[k], { color: ACCENT, weight: 3.5, opacity: 0.9, lineJoin: 'round' }).addTo(map);
+});
+
+const lakeLayers = {};
+Object.entries(R.lakes || {}).forEach(([k, ring]) => {
+  lakeLayers[k] = L.polygon(ring, { color: ACCENT, weight: 0, fillColor: ACCENT, fillOpacity: 0 , interactive: false}).addTo(map);
+});
+
+const excLines = {};
+const excCase = {};
+['soberania', 'anonuevo'].forEach((k) => {
+  excCase[k] = L.polyline([PUNTOS.laguitos.ll, PUNTOS[k].ll], { color: '#0e0e10', weight: 5, opacity: 0.5, interactive: false }).addTo(map);
+  excLines[k] = L.polyline([PUNTOS.laguitos.ll, PUNTOS[k].ll], {
+    color: ACCENT, weight: 2.5, opacity: 0.45, dashArray: '6 7', interactive: false
+  }).addTo(map);
+});
+
+let arrowLayer = L.layerGroup().addTo(map);
+
+// Markers
+const markers = {};
+function iconFor(p, key) {
+  if (p.tipo === 'sleep') {
+    const s = STAYS.find((x) => x.id === p.stay);
+    return L.divIcon({ className: '', html: `<div class="mk-sleep" data-k="${key}">${s.noches}n</div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+  }
+  if (p.tipo === 'pass') return L.divIcon({ className: '', html: '<div class="mk-pass"></div>', iconSize: [12, 12], iconAnchor: [6, 6] });
+  if (p.tipo === 'exc') return L.divIcon({ className: '', html: '<div class="mk-exc"></div>', iconSize: [16, 16], iconAnchor: [8, 8] });
+  if (p.tipo === 'start') return L.divIcon({ className: '', html: '<div class="mk-start">P</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+  return L.divIcon({ className: '', html: '<div class="mk-info">i</div>', iconSize: [26, 26], iconAnchor: [13, 13] });
+}
+function popupFor(p) {
+  if (p.tipo === 'sleep') {
+    const s = STAYS.find((x) => x.id === p.stay);
+    return `<div class="pk">Dormimos · ${s.noches} ${s.noches > 1 ? 'noches' : 'noche'} · ${s.fechas}</div>
+      <h3>${p.nombre}</h3>
+      <div>Carpa ${fmt(s.carpa)} · Refugio ${fmt(s.refugio)} <span style="color:var(--text-muted)">/ noche p/p${s.estimado ? ' (estimado)' : ''}</span></div>
+      <div style="color:var(--text-muted);margin-top:4px">${p.desc}</div>
+      <span class="badge ${s.estado}">${s.estadoTxt}</span>`;
+  }
+  const kind = { pass: 'Refugio de paso', exc: 'Excursión', start: 'Inicio / estacionamiento', info: 'Antes de subir' }[p.tipo];
+  return `<div class="pk">${kind}</div><h3>${p.nombre}</h3><div style="color:var(--text-muted)">${p.desc}</div>`;
+}
+Object.entries(PUNTOS).forEach(([k, p]) => {
+  const m = L.marker(p.ll, { icon: iconFor(p, k), zIndexOffset: p.tipo === 'sleep' ? 1000 : 0, keyboard: true, title: p.nombre })
+    .bindPopup(popupFor(p), { maxWidth: 260 })
+    .addTo(map);
+  if (p.tipo === 'sleep' || p.tipo === 'exc' || p.tipo === 'start') {
+    m.bindTooltip(p.label || p.nombre, {
+      permanent: true,
+      direction: p.tipo === 'start' ? 'top' : p.tipo === 'sleep' ? (k === 'casadecampo' ? 'left' : 'right') : 'right',
+      offset: p.tipo === 'start' ? [0, -14] : p.tipo === 'sleep' ? (k === 'casadecampo' ? [-20, 0] : [20, 0]) : [12, 0],
+      className: 'lbl' + (p.tipo === 'sleep' ? ' sleep' : '')
+    });
+  }
+  markers[k] = m;
+});
+
+// Direction arrows along the selected route
+function bearing(a, b) {
+  const toR = Math.PI / 180;
+  const y = Math.sin((b[1] - a[1]) * toR) * Math.cos(b[0] * toR);
+  const x = Math.cos(a[0] * toR) * Math.sin(b[0] * toR) - Math.sin(a[0] * toR) * Math.cos(b[0] * toR) * Math.cos((b[1] - a[1]) * toR);
+  return (Math.atan2(y, x) * 180) / Math.PI;
+}
+function addArrows(pts, n) {
+  const cum = [0];
+  for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + map.distance(pts[i - 1], pts[i]));
+  const total = cum[cum.length - 1];
+  const at = (d) => {
+    d = Math.max(0, Math.min(total, d));
+    let i = cum.findIndex((c) => c >= d);
+    if (i < 1) i = 1;
+    const a = pts[i - 1], b = pts[i];
+    const t = (d - cum[i - 1]) / Math.max(1e-6, cum[i] - cum[i - 1]);
+    return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  };
+  for (let j = 1; j <= n; j++) {
+    const d = (total * j) / (n + 1);
+    const deg = bearing(at(d - 180), at(d + 180));
+    L.marker(at(d), {
+      interactive: false, keyboard: false,
+      icon: L.divIcon({ className: '', html: `<div class="mk-arrow" style="transform:rotate(${deg}deg)"><i></i></div>`, iconSize: [16, 16], iconAnchor: [8, 8] })
+    }).addTo(arrowLayer);
+  }
+}
+
+function allBounds() {
+  const b = L.latLngBounds([]);
+  Object.values(routeLayers).forEach((l) => b.extend(l.getBounds()));
+  b.extend(PUNTOS.soberania.ll); b.extend(PUNTOS.wharton.ll);
+  return b;
+}
+
+// UI
+const chips = $('#chips');
+const opts = [{ id: 'all', dia: 'Todo', fecha: 'el circuito' }, ...DIAS];
+opts.forEach((d) => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.type = 'button'; b.dataset.id = d.id;
+  b.setAttribute('aria-pressed', 'false');
+  b.innerHTML = d.id === 'all' ? `<b>Todo</b>el circuito` : `<b>${d.fecha}</b>${d.dia}`;
+  b.addEventListener('click', () => select(d.id, true));
+  chips.appendChild(b);
+});
+
+function renderStays(activeIds) {
+  const box = $('#stays');
+  box.innerHTML = '';
+  STAYS.forEach((s) => {
+    const el = document.createElement('div');
+    el.className = 'stay' + (activeIds.includes(s.id) ? ' on' : '');
+    el.setAttribute('role', 'button'); el.tabIndex = 0;
+    el.innerHTML = `
+      <div class="stay-top"><span class="stay-name">${s.nombre}</span><span class="stay-nights">${s.noches} ${s.noches > 1 ? 'noches' : 'noche'}</span></div>
+      <div class="stay-dates">${s.fechas}</div>
+      <div class="stay-prices"><span>Carpa <b>${fmt(s.carpa)}</b></span><span>Refugio <b>${fmt(s.refugio)}</b></span><span>/noche p/p${s.estimado ? ' · est.' : ''}</span></div>
+      <span class="badge ${s.estado}">${s.estadoTxt}</span>
+      <div class="stay-note">${s.nota}</div>`;
+    const go = (e) => {
+      if (e.target.closest('a')) return;
+      const k = Object.keys(PUNTOS).find((x) => PUNTOS[x].stay === s.id);
+      map.flyTo(PUNTOS[k].ll, 14, { duration: 0.8 });
+      markers[k].openPopup();
+      if (window.innerWidth <= 920) $('#map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
+    box.appendChild(el);
+  });
+}
+
+function renderDay(d) {
+  const card = $('#dayCard');
+  if (!d) {
+    card.innerHTML = `
+      <div class="eyebrow">Plan completo</div>
+      <h2>Wharton → Los Laguitos <em>y vuelta</em></h2>
+      <div class="facts">
+        <div class="fact"><div class="k">Subida</div><div class="v">29 y 30/12 · 27 km</div></div>
+        <div class="fact"><div class="k">Base</div><div class="v">Los Laguitos · 3 noches</div></div>
+        <div class="fact"><div class="k">Bajada</div><div class="v">02 y 03/01</div></div>
+        <div class="fact"><div class="k">Acceso por persona</div><div class="v">${fmt(86667)} <span style="color:var(--text-muted)">(auto de 3)</span></div></div>
+        <div class="fact wide"><div class="k">Costo en la montaña p/p</div><div class="v">${fmt(585000)} carpa · ${fmt(725000)} refugio <span style="color:var(--text-muted)">· +10% de colchón = efectivo a subir</span></div></div>
+      </div>
+      <ul class="notes">
+        <li class="warn">Sin señal y solo efectivo en todo el circuito: subir con toda la plata, repartida y en bolsa estanca.</li>
+        <li>Tocá un día para ver el tramo, o un refugio para ubicarlo en el mapa.</li>
+      </ul>`;
+    return;
+  }
+  const route = d.paso.map((k) => {
+    const p = PUNTOS[k];
+    return `<span class="${p.tipo === 'sleep' && p.stay && STAYS.find(s => s.id === p.stay).nombre === d.duerme ? 'sleep' : ''}">${p.nombre}</span>`;
+  }).join('<span class="sep">→</span>');
+  card.innerHTML = `
+    <div class="eyebrow">${d.dia} ${d.fecha}</div>
+    <h2>${d.titulo}</h2>
+    <div class="facts">
+      <div class="fact"><div class="k">Distancia</div><div class="v">${d.km}</div></div>
+      <div class="fact"><div class="k">Tiempo</div><div class="v">${d.tiempo}</div></div>
+      <div class="fact"><div class="k">Dificultad</div><div class="v">${d.dif}</div></div>
+      <div class="fact"><div class="k">Dormimos en</div><div class="v">${d.duerme}</div></div>
+      <div class="fact wide"><div class="k">Comidas que se compran</div><div class="v">${d.comidas}</div></div>
+    </div>
+    <div class="route-list">${route}</div>
+    <ul class="notes">${d.notas.map((n) => `<li class="${n.w ? 'warn' : ''}">${n.t}</li>`).join('')}</ul>`;
+}
+
+function select(id, fly) {
+  chips.querySelectorAll('.chip').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.id === id)));
+  const d = DIAS.find((x) => x.id === id);
+  arrowLayer.clearLayers();
+  map.closePopup();
+
+  // Routes
+  Object.entries(routeLayers).forEach(([k, l]) => {
+    const on = !d || d.ruta === k;
+    const focus = d && d.ruta === k;
+    l.setStyle({ color: on ? ACCENT : '#9a9aa6', opacity: on ? 0.95 : 0.35, weight: focus ? 4.5 : on ? 3.5 : 2.5, dashArray: null });
+    routeGlow[k].setStyle({ opacity: focus ? 0.22 : 0 });
+    routeCase[k].setStyle({ opacity: on ? 0.75 : 0.2, weight: focus ? 8.5 : 7 });
+    if (focus) { routeCase[k].bringToFront(); l.bringToFront(); }
+  });
+  // Excursions
+  Object.entries(excLines).forEach(([k, l]) => {
+    const on = !d || (d.exc || []).includes(k);
+    l.setStyle({ opacity: on ? (d ? 0.95 : 0.6) : 0.15 });
+    excCase[k].setStyle({ opacity: on ? 0.55 : 0.1 });
+  });
+  Object.entries(lakeLayers).forEach(([k, l]) => {
+    const on = d && (d.lagos || []).includes(k);
+    l.setStyle({ weight: on ? 2 : 0, fillOpacity: on ? 0.18 : 0 });
+  });
+
+  // Markers: dim sleep markers not involved
+  Object.entries(PUNTOS).forEach(([k, p]) => {
+    const el = markers[k].getElement();
+    if (!el) return;
+    const involved = !d || d.paso.includes(k);
+    el.style.opacity = involved ? '1' : (p.tipo === 'sleep' ? '0.55' : '0.35');
+    const tt = markers[k].getTooltip();
+    if (tt && tt.getElement()) tt.getElement().style.opacity = involved ? '1' : '0.4';
+  });
+
+  if (d && d.ruta && R.routes[d.ruta]) addArrows(R.routes[d.ruta], 5);
+
+  const activeStays = d ? STAYS.filter((s) => s.nombre === d.duerme).map((s) => s.id) : [];
+  renderStays(activeStays);
+  renderDay(d);
+
+  if (fly) {
+    let b;
+    if (!d) b = allBounds();
+    else if (d.ruta) b = routeLayers[d.ruta].getBounds();
+    else b = L.latLngBounds(d.paso.map((k) => PUNTOS[k].ll)).pad(0.25);
+    const pad = window.innerWidth <= 480 ? [36, 56] : [48, 48];
+    map.flyToBounds(b, { paddingTopLeft: [pad[1], pad[0]], paddingBottomRight: [pad[1], pad[0]], duration: 0.8, maxZoom: 14 });
+  }
+  try { history.replaceState(null, '', id === 'all' ? location.pathname : '#' + id); } catch (e) {}
+}
+
+map.fitBounds(allBounds(), { padding: [30, 30] });
+const initial = (location.hash || '').slice(1);
+select(DIAS.some((d) => d.id === initial) ? initial : 'all', DIAS.some((d) => d.id === initial));
+</script>
+</body>
+</html>
